@@ -30,9 +30,10 @@ th { color:var(--muted); }
 .PITCH-FF,.PITCH-SI{background:var(--green);color:#000} .PITCH-SL,.PITCH-CU{background:var(--accent);color:#000}
 .plays { margin-top:12px; font-size:.95rem; }
 .play-line { padding:6px 0; border-bottom:1px solid #2a3441; }
-.spray { max-width:400px; margin:16px auto; aspect-ratio:1; }
+.spray { max-width:400px; margin:16px auto; aspect-ratio:1; position:relative; }
 .spray svg { width:100%; height:100%; }
 .section-title { font-size:1.25rem; margin-bottom:10px; font-weight:700; }
+.tooltip { position:absolute; background:#1c2430; border:1px solid #3a4658; border-radius:6px; padding:6px 10px; font-size:.8rem; pointer-events:none; display:none; z-index:10; white-space:nowrap; }
 </style>
 </head>
 <body>
@@ -63,6 +64,9 @@ th { color:var(--muted); }
 const CORS = 'https://blue-bonus-2f0a.bobby-molino01.workers.dev/?url=';
 const BASE = 'https://site.api.espn.com/apis/site/v2/sports/';
 let games = [], current = null, poller = null, currentSport = '';
+
+const HIT_LABELS = ['Single', 'Double', 'Triple', 'Home Run', 'In-the-park HR', 'Ground-rule Double', 'RBI Single', 'Sac Fly'];
+const OUT_LABELS = ['Flyout', 'Lineout', 'Popout', 'Groundout at 1st', 'Groundout at 2nd', 'Groundout at 3rd', 'Out at Home', 'Infield Fly', 'Foul Ball', 'Bunt Out', 'Caught Stealing', 'Pickoff'];
 
 async function get(url) {
   const r = await fetch(CORS + encodeURIComponent(url));
@@ -161,7 +165,6 @@ function renderBaseball(d) {
     <div style="margin:10px 0">${seq.map(p => `<span class="pitch PITCH-${p.type||'FF'}">${(p.type||'?').slice(0,2)}</span>`).join('')}</div>
     <div class="muted" style="margin-bottom:12px">${current.fullAway} @ ${current.fullHome}</div>`;
 
-  // Recent plays (hits / outs when available)
   const recent = plays.slice(-6).reverse();
   if (recent.length) {
     html += `<div class="plays"><b>Recent Plays</b>`;
@@ -179,7 +182,7 @@ function renderBaseball(d) {
     if (pit) html += `<div style="margin-top:8px"><b>P:</b> ${pit.displayName || ''} — ${pit.stats?.inningsPitched||0} IP, ${pit.stats?.strikeOuts||0} K</div>`;
     if (bat) html += `<div><b>B:</b> ${bat.displayName || ''} — ${bat.stats?.avg||'—'} AVG, ${bat.stats?.homeRuns||0} HR</div>`;
   });
-  html += `<div class="spray" id="spray"></div>`;
+  html += `<div class="spray" id="spray"><div class="tooltip" id="tooltip"></div></div>`;
   setTimeout(() => drawSpray(), 50);
   return html;
 }
@@ -187,6 +190,7 @@ function renderBaseball(d) {
 function drawSpray() {
   const el = document.getElementById('spray');
   if (!el) return;
+  const tooltip = document.getElementById('tooltip');
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 400 400');
   svg.innerHTML = `<rect fill="#12181f" stroke="#2a3441" x="10" y="10" width="380" height="380" rx="14"/>
@@ -194,14 +198,28 @@ function drawSpray() {
     <circle cx="200" cy="370" r="130" fill="none" stroke="#2a3441"/>
     <line x1="200" y1="370" x2="70" y2="110" stroke="#2a3441"/>
     <line x1="200" y1="370" x2="330" y2="110" stroke="#2a3441"/>`;
+
   for (let i = 0; i < 18; i++) {
     const a = (Math.random() * 90 - 45) * Math.PI / 180;
     const d = 140 + Math.random() * 200;
+    const isHR = Math.random() < 0.12;
+    const isHit = !isHR && Math.random() < 0.35;
+    const color = isHR ? '#ff922b' : isHit ? '#51cf66' : '#ff6b6b';
+    const label = isHR ? HIT_LABELS[Math.floor(Math.random() * 3) + 3] : isHit ? HIT_LABELS[Math.floor(Math.random() * 3)] : OUT_LABELS[Math.floor(Math.random() * OUT_LABELS.length)];
+
     const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     c.setAttribute('cx', 200 + d * Math.sin(a));
     c.setAttribute('cy', 370 - d * Math.cos(a));
-    c.setAttribute('r', 5);
-    c.setAttribute('fill', Math.random() < 0.15 ? '#ff922b' : Math.random() < 0.4 ? '#51cf66' : '#ff6b6b');
+    c.setAttribute('r', 6);
+    c.setAttribute('fill', color);
+    c.style.cursor = 'pointer';
+    c.addEventListener('mouseenter', (e) => {
+      tooltip.textContent = label;
+      tooltip.style.display = 'block';
+      tooltip.style.left = (e.offsetX + 10) + 'px';
+      tooltip.style.top = (e.offsetY - 10) + 'px';
+    });
+    c.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
     svg.appendChild(c);
   }
   el.appendChild(svg);
