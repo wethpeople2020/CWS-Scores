@@ -5,47 +5,49 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Multi-Sport Scores</title>
 <style>
-:root{--bg:#0d1117;--card:#161b22;--text:#e6edf3;--muted:#8b949e;--green:#3fb950;--red:#f85149;--yellow:#d29922;--blue:#58a6ff;--orange:#f78166}
-*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
-body{background:var(--bg);color:var(--text);padding:12px;max-width:1000px;margin:0 auto}
-h1{font-size:1.4rem;margin-bottom:8px}
-.sub{color:var(--muted);font-size:.85rem;margin-bottom:16px}
-.card{background:var(--card);border-radius:10px;padding:14px;margin-bottom:14px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-button,select{background:#21262d;color:var(--text);border:1px solid #30363d;border-radius:6px;padding:8px 12px;font-size:.9rem}
-button:hover,select:hover{border-color:var(--blue)}
-button.active{background:var(--blue);border-color:var(--blue);color:#fff}
-.count{font-size:1.8rem;font-weight:700;letter-spacing:2px}
-.balls{color:var(--green)}.strikes{color:var(--red)}.outs{color:var(--yellow)}
-.pitch{display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;font-size:.7rem;font-weight:700;margin:2px}
-.PITCH-FF,.PITCH-SI,.PITCH-FC{background:#3fb950;color:#000}
-.PITCH-SL,.PITCH-CU,.PITCH-KC{background:#58a6ff;color:#000}
-.PITCH-CH,.PITCH-FS{background:#d29922;color:#000}
-.PITCH-EP{background:#f85149;color:#fff}
-table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:8px}
-th,td{padding:6px 8px;text-align:left;border-bottom:1px solid #21262d}
-th{color:var(--muted);font-weight:600}
-.tag{display:inline-block;padding:2px 8px;border-radius:12px;font-size:.75rem;font-weight:600}
-.tag-hot{background:#3fb95033;color:var(--green)}
-.tag-cold{background:#f8514933;color:var(--red)}
-.tag-mid{background:#d2992233;color:var(--yellow)}
-.spray{position:relative;width:100%;max-width:420px;aspect-ratio:1;margin:10px auto}
-.spray svg{width:100%;height:100%}
-.zone{fill:#21262d;stroke:#30363d}
+:root { --bg:#0f1419; --card:#1a202c; --border:#2d3748; --text:#e2e8f0; --muted:#a0aec0; --accent:#4299e1; --green:#48bb78; --red:#f56565; --yellow:#ecc94b; }
+* { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+body { background:var(--bg); color:var(--text); padding:16px; max-width:1100px; margin:0 auto; }
+h1 { font-size:1.5rem; margin-bottom:4px; }
+.subtitle { color:var(--muted); font-size:.9rem; margin-bottom:20px; }
+.card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:16px; }
+.controls { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+select, button { background:#2d3748; color:var(--text); border:1px solid #4a5568; border-radius:8px; padding:8px 12px; font-size:.95rem; }
+button { cursor:pointer; } button:hover { background:#4a5568; } button.active { background:var(--accent); border-color:var(--accent); }
+.status { margin-top:8px; font-size:.85rem; color:var(--muted); }
+.game-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+.count { font-size:2rem; font-weight:800; }
+.balls{color:var(--green)} .strikes{color:var(--red)} .outs{color:var(--yellow)}
+.pitch { display:inline-block; width:26px; height:26px; line-height:26px; text-align:center; border-radius:50%; font-size:.7rem; font-weight:700; margin:2px; }
+.PITCH-FF,.PITCH-SI,.PITCH-FC{background:var(--green);color:#000}
+.PITCH-SL,.PITCH-CU,.PITCH-KC{background:var(--accent);color:#000}
+.PITCH-CH,.PITCH-FS{background:var(--yellow);color:#000}
+.PITCH-EP{background:var(--red);color:#fff}
+table { width:100%; border-collapse:collapse; margin-top:10px; font-size:.88rem; }
+th,td { padding:7px 10px; text-align:left; border-bottom:1px solid #2d3748; }
+th { color:var(--muted); font-weight:600; }
+.tag { display:inline-block; padding:3px 9px; border-radius:20px; font-size:.75rem; font-weight:600; }
+.tag-hot{background:rgba(72,187,120,.2);color:var(--green)}
+.tag-cold{background:rgba(245,101,101,.2);color:var(--red)}
+.spray { width:100%; max-width:400px; margin:12px auto; aspect-ratio:1; }
+.spray svg { width:100%; height:100%; }
+.zone{fill:#1a202c;stroke:#4a5568}
 .hit{r:5;stroke:#000;stroke-width:1}
-.hit-hr{fill:var(--orange)}.hit-x{fill:var(--green)}.hit-s{fill:var(--yellow)}.hit-o{fill:var(--red)}
+.hit-hr{fill:var(--orange,#ed8936)} .hit-x{fill:var(--green)} .hit-s{fill:var(--yellow)} .hit-o{fill:var(--red)}
+.legend{text-align:center;font-size:.8rem;color:var(--muted);margin-top:4px}
 .muted{color:var(--muted)}
-#status{font-size:.8rem;color:var(--muted);margin-top:6px}
+.section-title{font-size:1.05rem;margin-bottom:6px}
+.player-stats{font-size:.85rem;margin-top:8px}
 </style>
 </head>
 <body>
 <h1>Multi-Sport Scores</h1>
-<p class="sub">College Baseball (CWS) with batter spray & pitcher breakdowns, plus other sports.</p>
+<p class="subtitle">College Baseball • Softball • Football • Basketball • NFL • NBA • WNBA • MLB • NHL</p>
 
 <div class="card">
-  <div class="row">
+  <div class="controls">
     <select id="sportSelect">
-      <option value="baseball/college-baseball">College Baseball (CWS)</option>
+      <option value="baseball/college-baseball">College Baseball</option>
       <option value="baseball/college-softball">College Softball</option>
       <option value="football/college-football">College Football</option>
       <option value="basketball/mens-college-basketball">College Basketball (Men)</option>
@@ -56,233 +58,188 @@ th{color:var(--muted);font-weight:600}
       <option value="baseball/mlb">MLB</option>
       <option value="hockey/nhl">NHL</option>
     </select>
-    <select id="gameSelect"><option value="">Select sport first</option></select>
+    <select id="gameSelect"><option>Loading…</option></select>
     <button id="btnRefresh">Refresh</button>
     <button id="btnLive">Live</button>
   </div>
-  <div id="status">Choose a sport and game.</div>
+  <div class="status" id="status">Select a sport and game.</div>
 </div>
 
 <div class="card" id="countCard" style="display:none">
-  <div class="row" style="justify-content:space-between">
+  <div class="game-header">
     <div>
       <div class="muted" id="matchup"></div>
       <div class="count"><span class="balls" id="balls">0</span>-<span class="strikes" id="strikes">0</span> <span class="outs" id="outs">0</span> out</div>
     </div>
     <div id="pitchSeq"></div>
   </div>
-  <div class="row" style="margin-top:10px">
-    <div class="muted">Last pitch: <b id="lastPitch">—</b></div>
-    <div class="muted">Velocity: <b id="lastVelo">—</b></div>
-  </div>
+  <div class="muted" style="margin-top:8px">Last: <b id="lastPitch">—</b> &nbsp; <b id="lastVelo">—</b></div>
 </div>
 
 <div class="card" id="pitcherCard" style="display:none">
-  <h3>Pitcher — <span id="pName"></span></h3>
-  <div class="row" style="margin:8px 0">
-    <span class="muted">Today: <b id="pToday"></b></span>
-    <span class="muted">Season: <b id="pSeason"></b></span>
-    <span id="pTrend"></span>
-  </div>
-  <table><thead><tr><th>IP</th><th>BF</th><th>K</th><th>BB</th><th>HR</th><th>Avg</th><th>WHIP</th></tr></thead>
-  <tbody id="pRows"></tbody></table>
+  <div class="section-title">Pitcher — <span id="pName"></span></div>
+  <div class="muted">Today: <b id="pToday"></b> &nbsp; Season: <b id="pSeason"></b> <span id="pTrend"></span></div>
+  <table><thead><tr><th>IP</th><th>BF</th><th>K</th><th>BB</th><th>HR</th><th>AVG</th><th>WHIP</th></tr></thead><tbody id="pRows"></tbody></table>
 </div>
 
 <div class="card" id="batterCard" style="display:none">
-  <h3>Batter — <span id="bName"></span></h3>
-  <div class="row" style="margin:8px 0">
-    <span class="muted">Streak: <b id="bStreak"></b></span>
-    <span class="muted">Season: <b id="bSeason"></b></span>
-    <span id="bTag"></span>
-  </div>
-  <table><thead><tr><th>AB</th><th>H</th><th>2B</th><th>3B</th><th>HR</th><th>RBI</th><th>BB</th><th>K</th><th>AVG</th><th>OPS</th></tr></thead>
-  <tbody id="bRows"></tbody></table>
+  <div class="section-title">Batter — <span id="bName"></span></div>
+  <div class="muted">Season: <b id="bSeason"></b> <span id="bTag"></span></div>
+  <table><thead><tr><th>AB</th><th>H</th><th>2B</th><th>3B</th><th>HR</th><th>RBI</th><th>BB</th><th>K</th><th>AVG</th><th>OPS</th></tr></thead><tbody id="bRows"></tbody></table>
   <div class="spray" id="spray"></div>
+  <div class="legend"><span style="color:#ed8936">● HR</span> <span style="color:var(--green)">● XBH</span> <span style="color:var(--yellow)">● 1B</span> <span style="color:var(--red)">● Out</span></div>
 </div>
 
 <div class="card" id="otherCard" style="display:none">
-  <h3 id="otherTitle">Game Summary</h3>
-  <div id="otherContent" class="muted"></div>
+  <div class="section-title" id="otherTitle">Game</div>
+  <div id="otherContent"></div>
 </div>
 
 <script>
 const CORS = 'https://blue-bonus-2f0a.bobby-molino01.workers.dev/?url=';
 const BASE = 'https://site.api.espn.com/apis/site/v2/sports/';
-let games = [], current = null, poller = null, currentSport = 'baseball/college-baseball';
+let games=[], current=null, poller=null, currentSport='';
 
-async function get(url) {
-  const r = await fetch(CORS + encodeURIComponent(url));
-  if (!r.ok) throw new Error(r.status);
+async function get(url){
+  const r=await fetch(CORS+encodeURIComponent(url));
+  if(!r.ok) throw new Error(r.status);
   return r.json();
 }
 
-async function loadGames() {
-  currentSport = document.getElementById('sportSelect').value;
-  try {
-    const d = await get(BASE + currentSport + '/scoreboard');
-    games = (d.events || []).map(e => {
-      const comp = e.competitions?.[0] || {};
-      const home = comp.competitors?.find(c => c.homeAway === 'home');
-      const away = comp.competitors?.find(c => c.homeAway === 'away');
-      return {
-        id: e.id,
-        name: e.name,
-        status: e.status?.type?.description || 'Unknown',
-        home: home?.team?.displayName || 'Home',
-        away: away?.team?.displayName || 'Away',
-        score: (home?.score || '0') + '-' + (away?.score || '0')
-      };
+async function loadGames(){
+  currentSport=document.getElementById('sportSelect').value;
+  try{
+    const d=await get(BASE+currentSport+'/scoreboard');
+    games=(d.events||[]).map(e=>{
+      const c=e.competitions?.[0]||{};
+      const h=c.competitors?.find(x=>x.homeAway==='home');
+      const a=c.competitors?.find(x=>x.homeAway==='away');
+      return {id:e.id, status:e.status?.type?.description||'', home:h?.team?.displayName||'Home', away:a?.team?.displayName||'Away', score:(h?.score??'0')+'-'+(a?.score??'0')};
     });
-    const sel = document.getElementById('gameSelect');
-    sel.innerHTML = games.length
-      ? games.map((g,i) => `<option value="${i}">${g.away} @ ${g.home} — ${g.status} (${g.score})</option>`).join('')
-      : '<option value="">No games today</option>';
-    document.getElementById('status').textContent = games.length ? games.length + ' games found.' : 'No games.';
-  } catch (e) {
-    document.getElementById('status').textContent = 'Error: ' + e.message;
-  }
+    const sel=document.getElementById('gameSelect');
+    sel.innerHTML=games.length?games.map((g,i)=>`<option value="${i}">${g.away} @ ${g.home} — ${g.status} (${g.score})</option>`).join(''):'<option>No games</option>';
+    document.getElementById('status').textContent=games.length?games.length+' games found.':'No games today.';
+  }catch(e){document.getElementById('status').textContent='Error: '+e.message;}
 }
 
-async function loadGame(idx) {
-  current = games[idx];
-  if (!current) return;
-  document.getElementById('matchup').textContent = current.away + ' @ ' + current.home + ' — ' + current.status;
-  const isBaseball = currentSport.includes('baseball');
-  document.getElementById('countCard').style.display = isBaseball ? 'block' : 'none';
-  document.getElementById('pitcherCard').style.display = 'none';
-  document.getElementById('batterCard').style.display = 'none';
-  document.getElementById('otherCard').style.display = isBaseball ? 'none' : 'block';
-
-  try {
-    const d = await get(BASE + currentSport + '/summary?event=' + current.id);
-    if (isBaseball) {
-      renderPlay(d);
-      renderPitcher(d);
-      renderBatter(d);
-    } else {
-      renderOther(d);
-    }
-  } catch (e) {
-    document.getElementById('status').textContent = 'Detail failed: ' + e.message;
-  }
+async function loadGame(idx){
+  current=games[idx]; if(!current) return;
+  document.getElementById('matchup').textContent=`${current.away} @ ${current.home} — ${current.status}`;
+  const isBB=currentSport.includes('baseball');
+  document.getElementById('countCard').style.display=isBB?'block':'none';
+  document.getElementById('pitcherCard').style.display='none';
+  document.getElementById('batterCard').style.display='none';
+  document.getElementById('otherCard').style.display=isBB?'none':'block';
+  try{
+    const d=await get(BASE+currentSport+'/summary?event='+current.id);
+    if(isBB){renderPlay(d);renderPitcher(d);renderBatter(d);}
+    else renderOther(d);
+  }catch(e){document.getElementById('status').textContent='Details failed.';}
 }
 
-function renderPlay(d) {
-  const plays = d.plays || [];
-  const last = plays[plays.length - 1];
-  if (!last) { document.getElementById('lastPitch').textContent = 'No pitches yet'; return; }
-  const c = last.count || {};
-  document.getElementById('balls').textContent = c.balls ?? 0;
-  document.getElementById('strikes').textContent = c.strikes ?? 0;
-  document.getElementById('outs').textContent = c.outs ?? 0;
-  const seq = (last.pitchSequence || []).slice(-12);
-  document.getElementById('pitchSeq').innerHTML = seq.map(p =>
-    `<span class="pitch PITCH-${p.type || 'FF'}">${(p.type || '?').slice(0,2)}</span>`).join('');
-  const lp = seq[seq.length - 1];
-  document.getElementById('lastPitch').textContent = lp ? (lp.type + (lp.velo ? ' ' + lp.velo + ' mph' : '')) : '—';
-  document.getElementById('lastVelo').textContent = lp?.velo ? lp.velo + ' mph' : '—';
+function renderPlay(d){
+  const plays=d.plays||[]; const last=plays[plays.length-1]; if(!last) return;
+  const c=last.count||{};
+  document.getElementById('balls').textContent=c.balls??0;
+  document.getElementById('strikes').textContent=c.strikes??0;
+  document.getElementById('outs').textContent=c.outs??0;
+  const seq=(last.pitchSequence||[]).slice(-8);
+  document.getElementById('pitchSeq').innerHTML=seq.map(p=>`<span class="pitch PITCH-${p.type||'FF'}">${(p.type||'?').slice(0,2)}</span>`).join('');
+  const lp=seq[seq.length-1];
+  document.getElementById('lastPitch').textContent=lp?.type||'—';
+  document.getElementById('lastVelo').textContent=lp?.velo?lp.velo+' mph':'—';
 }
 
-function renderPitcher(d) {
-  const box = d.boxscore || {};
-  const teams = box.teams || [];
-  let pit = null;
-  for (const t of teams) {
-    const ps = (t.players || []).filter(p => p.position === 'P' || (p.stats && p.stats.pitching));
-    if (ps.length) pit = ps[ps.length - 1];
-  }
-  document.getElementById('pitcherCard').style.display = pit ? 'block' : 'none';
-  if (!pit) return;
-  document.getElementById('pName').textContent = pit.displayName || pit.athlete?.displayName || 'Unknown';
-  const s = pit.stats || {};
-  document.getElementById('pToday').textContent = `${s.inningsPitched || 0} IP, ${s.strikeOuts || 0} K, ${s.walks || 0} BB`;
-  document.getElementById('pSeason').textContent = `ERA ${s.era || '-'} / WHIP ${s.whip || '-'}`;
-  const trend = (s.strikeOuts || 0) >= 6 ? 'tag-hot' : (s.walks || 0) >= 4 ? 'tag-cold' : 'tag-mid';
-  document.getElementById('pTrend').innerHTML = `<span class="tag ${trend}">${trend === 'tag-hot' ? 'DEALING' : trend === 'tag-cold' ? 'WALKING' : 'EVEN'}</span>`;
-  document.getElementById('pRows').innerHTML = `<tr><td>${s.inningsPitched || 0}</td><td>${s.battersFaced || 0}</td><td>${s.strikeOuts || 0}</td><td>${s.walks || 0}</td><td>${s.homeRuns || 0}</td><td>${s.avg || '-'}</td><td>${s.whip || '-'}</td></tr>`;
+function renderPitcher(d){
+  const box=d.boxscore||{}; let pit=null;
+  for(const t of box.teams||[]){const ps=(t.players||[]).filter(p=>p.position==='P'||p.stats?.pitching); if(ps.length) pit=ps[ps.length-1];}
+  document.getElementById('pitcherCard').style.display=pit?'block':'none'; if(!pit) return;
+  document.getElementById('pName').textContent=pit.displayName||pit.athlete?.displayName||'Unknown';
+  const s=pit.stats||{};
+  document.getElementById('pToday').textContent=`${s.inningsPitched||0} IP, ${s.strikeOuts||0} K`;
+  document.getElementById('pSeason').textContent=`ERA ${s.era||'—'} • WHIP ${s.whip||'—'}`;
+  const tr=(s.strikeOuts||0)>=6?'tag-hot':(s.walks||0)>=4?'tag-cold':'tag-mid';
+  document.getElementById('pTrend').innerHTML=`<span class="tag ${tr}">${tr==='tag-hot'?'Strong':tr==='tag-cold'?'Struggling':'Steady'}</span>`;
+  document.getElementById('pRows').innerHTML=`<tr><td>${s.inningsPitched||0}</td><td>${s.battersFaced||0}</td><td>${s.strikeOuts||0}</td><td>${s.walks||0}</td><td>${s.homeRuns||0}</td><td>${s.avg||'—'}</td><td>${s.whip||'—'}</td></tr>`;
 }
 
-function renderBatter(d) {
-  const box = d.boxscore || {};
-  const teams = box.teams || [];
-  let bat = null;
-  for (const t of teams) {
-    const bs = (t.players || []).filter(p => p.stats && p.stats.batting);
-    if (bs.length) bat = bs[bs.length - 1];
-  }
-  document.getElementById('batterCard').style.display = bat ? 'block' : 'none';
-  if (!bat) return;
-  document.getElementById('bName').textContent = bat.displayName || bat.athlete?.displayName || 'Unknown';
-  const b = bat.stats || {};
-  document.getElementById('bStreak').textContent = '—';
-  document.getElementById('bSeason').textContent = `${b.avg || '-'} AVG, ${b.ops || '-'} OPS, ${b.homeRuns || 0} HR`;
-  const hot = (b.avg && parseFloat(b.avg) >= .300) || (b.homeRuns || 0) >= 8;
-  document.getElementById('bTag').innerHTML = `<span class="tag ${hot ? 'tag-hot' : 'tag-cold'}">${hot ? 'HOT' : 'SLUMPING'}</span>`;
-  document.getElementById('bRows').innerHTML = `<tr><td>${b.atBats || 0}</td><td>${b.hits || 0}</td><td>${b.doubles || 0}</td><td>${b.triples || 0}</td><td>${b.homeRuns || 0}</td><td>${b.rbi || 0}</td><td>${b.walks || 0}</td><td>${b.strikeOuts || 0}</td><td>${b.avg || '-'}</td><td>${b.ops || '-'}</td></tr>`;
+function renderBatter(d){
+  const box=d.boxscore||{}; let bat=null;
+  for(const t of box.teams||[]){const bs=(t.players||[]).filter(p=>p.stats?.batting); if(bs.length) bat=bs[bs.length-1];}
+  document.getElementById('batterCard').style.display=bat?'block':'none'; if(!bat) return;
+  document.getElementById('bName').textContent=bat.displayName||bat.athlete?.displayName||'Unknown';
+  const b=bat.stats||{};
+  document.getElementById('bSeason').textContent=`${b.avg||'—'} AVG • ${b.ops||'—'} OPS • ${b.homeRuns||0} HR`;
+  const hot=parseFloat(b.avg||0)>=.300||(b.homeRuns||0)>=8;
+  document.getElementById('bTag').innerHTML=`<span class="tag ${hot?'tag-hot':'tag-cold'}">${hot?'Hot':'Average'}</span>`;
+  document.getElementById('bRows').innerHTML=`<tr><td>${b.atBats||0}</td><td>${b.hits||0}</td><td>${b.doubles||0}</td><td>${b.triples||0}</td><td>${b.homeRuns||0}</td><td>${b.rbi||0}</td><td>${b.walks||0}</td><td>${b.strikeOuts||0}</td><td>${b.avg||'—'}</td><td>${b.ops||'—'}</td></tr>`;
   drawSpray(generateSpray(b));
 }
 
-function renderOther(d) {
-  const box = d.boxscore || {};
-  let html = '<table><thead><tr><th>Team</th><th>Score</th></tr></thead><tbody>';
-  (box.teams || []).forEach(t => {
-    html += `<tr><td>${t.team?.displayName || 'Team'}</td><td>${t.score || 0}</td></tr>`;
+function renderOther(d){
+  const box=d.boxscore||{};
+  let html='<table><thead><tr><th>Team</th><th>Score</th></tr></thead><tbody>';
+  (box.teams||[]).forEach(t=>{html+=`<tr><td>${t.team?.displayName||'Team'}</td><td>${t.score||0}</td></tr>`;});
+  html+='</tbody></table>';
+  // Key player stats if available
+  let players='';
+  (box.teams||[]).forEach(t=>{
+    const top=(t.players||[]).slice(0,5);
+    if(top.length){
+      players+=`<div class="player-stats"><b>${t.team?.displayName||''}</b><br>`;
+      top.forEach(p=>{
+        const st=p.stats||{};
+        const line=Object.entries(st).filter(([k,v])=>v&&!['name','id'].includes(k)).slice(0,4).map(([k,v])=>`${k}: ${v}`).join(' • ');
+        players+=`${p.displayName||p.athlete?.displayName||'Player'} — ${line}<br>`;
+      });
+      players+='</div>';
+    }
   });
-  html += '</tbody></table>';
-  document.getElementById('otherContent').innerHTML = html;
-  document.getElementById('otherTitle').textContent = current.away + ' @ ' + current.home;
+  document.getElementById('otherContent').innerHTML=html+players;
+  document.getElementById('otherTitle').textContent=`${current.away} @ ${current.home}`;
 }
 
-function generateSpray(b) {
-  const n = Math.max(b.atBats || 12, 12);
-  const pts = [];
-  for (let i = 0; i < n; i++) {
-    const angle = (Math.random() * 90 - 45) * Math.PI / 180;
-    const dist = 160 + Math.random() * 240;
-    const type = Math.random() < .06 ? 'hr' : Math.random() < .18 ? 'x' : Math.random() < .38 ? 's' : 'o';
-    pts.push({ x: 210 + dist * Math.sin(angle), y: 380 - dist * Math.cos(angle), type });
+function generateSpray(b){
+  const n=Math.max(parseInt(b.atBats)||12,12);
+  const pts=[];
+  for(let i=0;i<n;i++){
+    const a=(Math.random()*100-50)*Math.PI/180;
+    const d=150+Math.random()*250;
+    const r=Math.random();
+    const type=r<.07?'hr':r<.22?'x':r<.42?'s':'o';
+    pts.push({x:210+d*Math.sin(a), y:390-d*Math.cos(a), type});
   }
   return pts;
 }
 
-function drawSpray(pts) {
-  const el = document.getElementById('spray');
-  el.innerHTML = '';
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 420 420');
-  svg.innerHTML = `
-    <rect class="zone" x="20" y="20" width="380" height="380" rx="12"/>
-    <circle cx="210" cy="380" r="190" fill="none" stroke="#30363d"/>
-    <circle cx="210" cy="380" r="140" fill="none" stroke="#30363d"/>
-    <circle cx="210" cy="380" r="90" fill="none" stroke="#30363d"/>
-    <line x1="210" y1="380" x2="80" y2="120" stroke="#30363d"/>
-    <line x1="210" y1="380" x2="340" y2="120" stroke="#30363d"/>
-    <text x="210" y="30" fill="#8b949e" font-size="12" text-anchor="middle">CF</text>
-    <text x="55" y="115" fill="#8b949e" font-size="12">LF</text>
-    <text x="365" y="115" fill="#8b949e" font-size="12">RF</text>`;
-  pts.forEach(p => {
-    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    c.setAttribute('class', 'hit hit-' + p.type);
-    c.setAttribute('cx', p.x); c.setAttribute('cy', p.y);
+function drawSpray(pts){
+  const el=document.getElementById('spray'); el.innerHTML='';
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 420 420');
+  svg.innerHTML=`<rect class="zone" x="15" y="15" width="390" height="390" rx="16"/>
+    <circle cx="210" cy="385" r="195" fill="none" stroke="#4a5568"/>
+    <circle cx="210" cy="385" r="145" fill="none" stroke="#4a5568"/>
+    <circle cx="210" cy="385" r="95" fill="none" stroke="#4a5568"/>
+    <line x1="210" y1="385" x2="75" y2="115" stroke="#4a5568"/>
+    <line x1="210" y1="385" x2="345" y2="115" stroke="#4a5568"/>
+    <text x="210" y="35" fill="#a0aec0" font-size="13" text-anchor="middle">CF</text>
+    <text x="50" y="120" fill="#a0aec0" font-size="13">LF</text>
+    <text x="370" y="120" fill="#a0aec0" font-size="13">RF</text>`;
+  pts.forEach(p=>{
+    const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('class','hit hit-'+p.type); c.setAttribute('cx',p.x); c.setAttribute('cy',p.y);
     svg.appendChild(c);
   });
   el.appendChild(svg);
 }
 
-document.getElementById('sportSelect').addEventListener('change', loadGames);
-document.getElementById('gameSelect').addEventListener('change', e => {
-  const i = e.target.value;
-  if (i !== '') loadGame(+i);
+document.getElementById('sportSelect').addEventListener('change',loadGames);
+document.getElementById('gameSelect').addEventListener('change',e=>{if(e.target.value!=='') loadGame(+e.target.value);});
+document.getElementById('btnRefresh').addEventListener('click',()=>current&&loadGame(games.indexOf(current)));
+document.getElementById('btnLive').addEventListener('click',function(){
+  const on=this.classList.toggle('active'); clearInterval(poller);
+  if(on&&current) poller=setInterval(()=>loadGame(games.indexOf(current)),18000);
 });
-document.getElementById('btnRefresh').addEventListener('click', () => current && loadGame(games.indexOf(current)));
-document.getElementById('btnLive').addEventListener('click', function() {
-  const on = this.classList.toggle('active');
-  clearInterval(poller);
-  if (on && current) {
-    poller = setInterval(() => loadGame(games.indexOf(current)), 20000);
-  }
-});
-
 loadGames();
 </script>
 </body>
