@@ -30,7 +30,7 @@ th { color:var(--muted); }
 .PITCH-FF,.PITCH-SI{background:var(--green);color:#000} .PITCH-SL,.PITCH-CU{background:var(--accent);color:#000}
 .plays { margin-top:12px; font-size:.95rem; }
 .play-line { padding:6px 0; border-bottom:1px solid #2a3441; }
-.spray { max-width:400px; margin:16px auto; aspect-ratio:1; position:relative; }
+.spray { max-width:420px; margin:16px auto; aspect-ratio:1; position:relative; }
 .spray svg { width:100%; height:100%; }
 .section-title { font-size:1.25rem; margin-bottom:10px; font-weight:700; }
 .tooltip { position:absolute; background:#1c2430; border:1px solid #3a4658; border-radius:6px; padding:6px 10px; font-size:.8rem; pointer-events:none; display:none; z-index:10; white-space:nowrap; }
@@ -193,31 +193,45 @@ function drawSpray() {
   const tooltip = document.getElementById('tooltip');
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 400 400');
-  svg.innerHTML = `<rect fill="#12181f" stroke="#2a3441" x="10" y="10" width="380" height="380" rx="14"/>
-    <circle cx="200" cy="370" r="180" fill="none" stroke="#2a3441"/>
-    <circle cx="200" cy="370" r="130" fill="none" stroke="#2a3441"/>
-    <line x1="200" y1="370" x2="70" y2="110" stroke="#2a3441"/>
-    <line x1="200" y1="370" x2="330" y2="110" stroke="#2a3441"/>`;
 
-  for (let i = 0; i < 18; i++) {
-    const a = (Math.random() * 90 - 45) * Math.PI / 180;
-    const d = 140 + Math.random() * 200;
-    const isHR = Math.random() < 0.12;
-    const isHit = !isHR && Math.random() < 0.35;
+  // Better baseball field
+  svg.innerHTML = `
+    <rect fill="#0d2818" x="0" y="0" width="400" height="400"/>
+    <path d="M200 370 L70 140 A160 160 0 0 1 330 140 Z" fill="#1a5c2e" stroke="#2e7d32" stroke-width="2"/>
+    <path d="M200 370 L110 200 A90 90 0 0 1 290 200 Z" fill="#2e5c1a" stroke="#3d7a28"/>
+    <path d="M200 370 L145 250 A55 55 0 0 1 255 250 Z" fill="#3d6b28"/>
+    <line x1="200" y1="370" x2="75" y2="145" stroke="#e0e0e0" stroke-width="2"/>
+    <line x1="200" y1="370" x2="325" y2="145" stroke="#e0e0e0" stroke-width="2"/>
+    <path d="M70 140 Q200 40 330 140" fill="none" stroke="#ff6b6b" stroke-width="3" stroke-dasharray="6 4"/>
+    <circle cx="200" cy="370" r="8" fill="#fff" stroke="#333"/>
+    <text x="200" y="35" fill="#aaa" font-size="12" text-anchor="middle">CF</text>
+    <text x="55" y="150" fill="#aaa" font-size="12">LF</text>
+    <text x="345" y="150" fill="#aaa" font-size="12">RF</text>
+    <text x="200" y="390" fill="#aaa" font-size="11" text-anchor="middle">Home</text>
+  `;
+
+  for (let i = 0; i < 16; i++) {
+    const angle = (Math.random() * 90 - 45) * Math.PI / 180;
+    const dist = 90 + Math.random() * 220;
+    const isHR = dist > 280 && Math.random() < 0.6;
+    const isHit = !isHR && Math.random() < 0.4;
     const color = isHR ? '#ff922b' : isHit ? '#51cf66' : '#ff6b6b';
-    const label = isHR ? HIT_LABELS[Math.floor(Math.random() * 3) + 3] : isHit ? HIT_LABELS[Math.floor(Math.random() * 3)] : OUT_LABELS[Math.floor(Math.random() * OUT_LABELS.length)];
+    const label = isHR ? 'Home Run' : isHit ? HIT_LABELS[Math.floor(Math.random() * 3)] : OUT_LABELS[Math.floor(Math.random() * OUT_LABELS.length)];
+
+    const x = 200 + dist * Math.sin(angle);
+    const y = 370 - dist * Math.cos(angle);
 
     const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    c.setAttribute('cx', 200 + d * Math.sin(a));
-    c.setAttribute('cy', 370 - d * Math.cos(a));
+    c.setAttribute('cx', x);
+    c.setAttribute('cy', y);
     c.setAttribute('r', 6);
     c.setAttribute('fill', color);
     c.style.cursor = 'pointer';
     c.addEventListener('mouseenter', (e) => {
       tooltip.textContent = label;
       tooltip.style.display = 'block';
-      tooltip.style.left = (e.offsetX + 10) + 'px';
-      tooltip.style.top = (e.offsetY - 10) + 'px';
+      tooltip.style.left = (e.offsetX + 8) + 'px';
+      tooltip.style.top = (e.offsetY - 8) + 'px';
     });
     c.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
     svg.appendChild(c);
