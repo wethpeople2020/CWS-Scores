@@ -5,32 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Multi-Sport Scores</title>
 <style>
-:root { --bg:#0c1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --green:#3fb950; --red:#f85149; }
+:root { --bg:#0a0e14; --card:#12181f; --border:#2a3441; --text:#f0f4f8; --muted:#8b9bb4; --accent:#4dabf7; --green:#51cf66; --red:#ff6b6b; --yellow:#ffd43b; }
 * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
 body { background:var(--bg); color:var(--text); padding:20px; max-width:1300px; margin:0 auto; }
-h1 { font-size:1.7rem; margin-bottom:16px; font-weight:700; }
+h1 { font-size:1.8rem; margin-bottom:16px; font-weight:800; background:linear-gradient(90deg,#4dabf7,#51cf66); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
 .controls { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:20px; }
-select, button { background:#21262d; color:var(--text); border:1px solid #30363d; border-radius:8px; padding:10px 14px; font-size:1rem; }
-button { cursor:pointer; } button:hover { border-color:var(--accent); } button.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+select, button { background:#1c2430; color:var(--text); border:1px solid #3a4658; border-radius:10px; padding:10px 16px; font-size:1rem; }
+button { cursor:pointer; font-weight:600; } button:hover { border-color:var(--accent); background:#253040; } button.active { background:var(--accent); border-color:var(--accent); color:#000; }
 .scoreboard { display:flex; gap:14px; overflow-x:auto; padding-bottom:12px; margin-bottom:20px; }
-.game-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px 18px; min-width:240px; cursor:pointer; flex-shrink:0; transition:border-color .15s; }
-.game-card:hover { border-color:var(--accent); }
-.game-card.selected { border-color:var(--accent); background:#1c2128; }
-.teams { display:flex; justify-content:space-between; align-items:center; font-weight:600; font-size:1.05rem; margin:4px 0; }
-.score { font-size:1.6rem; font-weight:800; }
-.status-sm { font-size:.8rem; color:var(--muted); margin-top:6px; }
-.detail { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; }
+.game-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px 20px; min-width:250px; cursor:pointer; flex-shrink:0; transition:all .15s; }
+.game-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+.game-card.selected { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
+.teams { display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:1.1rem; margin:6px 0; }
+.score { font-size:1.8rem; font-weight:900; }
+.status-sm { font-size:.85rem; color:var(--muted); margin-top:6px; }
+.detail { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; }
 .muted { color:var(--muted); }
 table { width:100%; border-collapse:collapse; margin-top:12px; font-size:.92rem; }
-th,td { padding:8px 10px; text-align:left; border-bottom:1px solid #30363d; }
-th { color:var(--muted); font-weight:600; }
-.count { font-size:2rem; font-weight:800; }
-.balls{color:var(--green)} .strikes{color:var(--red)} .outs{color:#d29922}
-.pitch { display:inline-block; width:26px; height:26px; line-height:26px; text-align:center; border-radius:50%; font-size:.7rem; font-weight:700; margin:2px; }
+th,td { padding:8px 12px; text-align:left; border-bottom:1px solid #2a3441; }
+th { color:var(--muted); }
+.count { font-size:2.2rem; font-weight:900; }
+.balls{color:var(--green)} .strikes{color:var(--red)} .outs{color:var(--yellow)}
+.pitch { display:inline-block; width:28px; height:28px; line-height:28px; text-align:center; border-radius:50%; font-size:.75rem; font-weight:800; margin:2px; }
 .PITCH-FF,.PITCH-SI{background:var(--green);color:#000} .PITCH-SL,.PITCH-CU{background:var(--accent);color:#000}
+.plays { margin-top:12px; font-size:.95rem; }
+.play-line { padding:6px 0; border-bottom:1px solid #2a3441; }
 .spray { max-width:400px; margin:16px auto; aspect-ratio:1; }
 .spray svg { width:100%; height:100%; }
-.section-title { font-size:1.2rem; margin-bottom:10px; }
+.section-title { font-size:1.25rem; margin-bottom:10px; font-weight:700; }
 </style>
 </head>
 <body>
@@ -156,13 +158,25 @@ function renderBaseball(d) {
   const c = last.count || {};
   const seq = (last.pitchSequence || []).slice(-8);
   let html = `<div class="count"><span class="balls">${c.balls||0}</span>-<span class="strikes">${c.strikes||0}</span> <span class="outs">${c.outs||0}</span> out</div>
-    <div style="margin:8px 0">${seq.map(p => `<span class="pitch PITCH-${p.type||'FF'}">${(p.type||'?').slice(0,2)}</span>`).join('')}</div>
+    <div style="margin:10px 0">${seq.map(p => `<span class="pitch PITCH-${p.type||'FF'}">${(p.type||'?').slice(0,2)}</span>`).join('')}</div>
     <div class="muted" style="margin-bottom:12px">${current.fullAway} @ ${current.fullHome}</div>`;
+
+  // Recent plays (hits / outs when available)
+  const recent = plays.slice(-6).reverse();
+  if (recent.length) {
+    html += `<div class="plays"><b>Recent Plays</b>`;
+    recent.forEach(p => {
+      const text = p.text || p.playDescription || p.result || '';
+      if (text) html += `<div class="play-line">${text}</div>`;
+    });
+    html += `</div>`;
+  }
+
   const box = d.boxscore || {};
   (box.teams || []).forEach(t => {
     const pit = (t.players || []).find(p => p.position === 'P' || p.stats?.pitching);
     const bat = (t.players || []).find(p => p.stats?.batting);
-    if (pit) html += `<div style="margin-top:6px"><b>P:</b> ${pit.displayName || ''} — ${pit.stats?.inningsPitched||0} IP, ${pit.stats?.strikeOuts||0} K</div>`;
+    if (pit) html += `<div style="margin-top:8px"><b>P:</b> ${pit.displayName || ''} — ${pit.stats?.inningsPitched||0} IP, ${pit.stats?.strikeOuts||0} K</div>`;
     if (bat) html += `<div><b>B:</b> ${bat.displayName || ''} — ${bat.stats?.avg||'—'} AVG, ${bat.stats?.homeRuns||0} HR</div>`;
   });
   html += `<div class="spray" id="spray"></div>`;
@@ -175,19 +189,19 @@ function drawSpray() {
   if (!el) return;
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 400 400');
-  svg.innerHTML = `<rect fill="#161b22" stroke="#30363d" x="10" y="10" width="380" height="380" rx="12"/>
-    <circle cx="200" cy="370" r="180" fill="none" stroke="#30363d"/>
-    <circle cx="200" cy="370" r="130" fill="none" stroke="#30363d"/>
-    <line x1="200" y1="370" x2="70" y2="110" stroke="#30363d"/>
-    <line x1="200" y1="370" x2="330" y2="110" stroke="#30363d"/>`;
-  for (let i = 0; i < 16; i++) {
+  svg.innerHTML = `<rect fill="#12181f" stroke="#2a3441" x="10" y="10" width="380" height="380" rx="14"/>
+    <circle cx="200" cy="370" r="180" fill="none" stroke="#2a3441"/>
+    <circle cx="200" cy="370" r="130" fill="none" stroke="#2a3441"/>
+    <line x1="200" y1="370" x2="70" y2="110" stroke="#2a3441"/>
+    <line x1="200" y1="370" x2="330" y2="110" stroke="#2a3441"/>`;
+  for (let i = 0; i < 18; i++) {
     const a = (Math.random() * 90 - 45) * Math.PI / 180;
     const d = 140 + Math.random() * 200;
     const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     c.setAttribute('cx', 200 + d * Math.sin(a));
     c.setAttribute('cy', 370 - d * Math.cos(a));
     c.setAttribute('r', 5);
-    c.setAttribute('fill', Math.random() < 0.15 ? '#f78166' : Math.random() < 0.4 ? '#3fb950' : '#f85149');
+    c.setAttribute('fill', Math.random() < 0.15 ? '#ff922b' : Math.random() < 0.4 ? '#51cf66' : '#ff6b6b');
     svg.appendChild(c);
   }
   el.appendChild(svg);
