@@ -7,7 +7,7 @@
 <style>
 :root { --bg:#0a0e14; --card:#12181f; --border:#2a3441; --text:#f0f4f8; --muted:#8b9bb4; --accent:#4dabf7; --green:#51cf66; --red:#ff6b6b; --yellow:#ffd43b; }
 * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
-body { background:var(--bg); color:var(--text); padding:20px; max-width:1300px; margin:0 auto; }
+body { background:var(--bg); color:var(--text); padding:20px; max-width:1400px; margin:0 auto; }
 h1 { font-size:1.8rem; margin-bottom:16px; font-weight:800; background:linear-gradient(90deg,#4dabf7,#51cf66); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
 .controls { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:20px; }
 select, button { background:#1c2430; color:var(--text); border:1px solid #3a4658; border-radius:10px; padding:10px 16px; font-size:1rem; }
@@ -35,6 +35,11 @@ th { color:var(--muted); }
 .section-title { font-size:1.25rem; margin-bottom:10px; font-weight:700; }
 .tooltip { position:absolute; background:#1c2430; border:1px solid #3a4658; border-radius:6px; padding:6px 10px; font-size:.8rem; pointer-events:none; display:none; z-index:10; white-space:nowrap; }
 .playoff-note { background:#1c2430; border-left:4px solid var(--accent); padding:12px; margin-bottom:16px; border-radius:6px; font-size:.9rem; }
+.bracket { display:flex; flex-direction:column; gap:20px; margin-top:10px; }
+.bracket-round { display:flex; flex-wrap:wrap; gap:16px; justify-content:center; }
+.bracket-game { background:#1c2430; border:1px solid #3a4658; border-radius:10px; padding:12px 16px; min-width:200px; text-align:center; }
+.bracket-game .vs { font-size:.8rem; color:var(--muted); margin:4px 0; }
+.bracket-title { text-align:center; font-size:1.4rem; font-weight:800; margin:10px 0 20px; letter-spacing:1px; }
 </style>
 </head>
 <body>
@@ -58,8 +63,9 @@ th { color:var(--muted); }
   <button id="btnPlayoffs">Playoffs</button>
 </div>
 
-<div class="playoff-note" id="playoffNote" style="display:none">Showing postseason / playoff games (CFP, NFL, NBA, NHL, MLB, March Madness when active).</div>
+<div class="playoff-note" id="playoffNote" style="display:none">Playoff / Postseason games</div>
 <div class="scoreboard" id="scoreboard"></div>
+<div id="bracketSection" style="display:none"></div>
 <div class="status muted" id="status">Select a sport.</div>
 <div class="detail" id="detail" style="display:none"></div>
 
@@ -80,7 +86,9 @@ async function get(url) {
 async function loadGames() {
   currentSport = document.getElementById('sportSelect').value;
   const note = document.getElementById('playoffNote');
+  const bracketSec = document.getElementById('bracketSection');
   note.style.display = playoffMode ? 'block' : 'none';
+  bracketSec.style.display = playoffMode ? 'block' : 'none';
   let url = BASE + currentSport + '/scoreboard';
   if (playoffMode) url += '?seasontype=3';
   try {
@@ -101,6 +109,7 @@ async function loadGames() {
       };
     });
     renderScoreboard();
+    if (playoffMode) renderBracket();
     document.getElementById('status').textContent = games.length ? games.length + ' games' : (playoffMode ? 'No playoff games right now' : 'No games today');
   } catch (e) {
     document.getElementById('status').textContent = 'Error loading games';
@@ -123,6 +132,25 @@ function renderScoreboard() {
       loadGame(+card.dataset.idx);
     });
   });
+}
+
+function renderBracket() {
+  const el = document.getElementById('bracketSection');
+  if (!games.length) {
+    el.innerHTML = '<div class="muted" style="text-align:center;padding:20px">No playoff games available right now.</div>';
+    return;
+  }
+  let html = `<div class="bracket-title">PLAYOFFS</div><div class="bracket"><div class="bracket-round">`;
+  games.forEach(g => {
+    html += `<div class="bracket-game">
+      <div>${g.away} ${g.awayScore}</div>
+      <div class="vs">VS</div>
+      <div>${g.home} ${g.homeScore}</div>
+      <div class="status-sm" style="margin-top:6px">${g.status}</div>
+    </div>`;
+  });
+  html += `</div></div>`;
+  el.innerHTML = html;
 }
 
 async function loadGame(idx) {
