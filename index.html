@@ -34,6 +34,7 @@ th { color:var(--muted); }
 .spray svg { width:100%; height:100%; }
 .section-title { font-size:1.25rem; margin-bottom:10px; font-weight:700; }
 .tooltip { position:absolute; background:#1c2430; border:1px solid #3a4658; border-radius:6px; padding:6px 10px; font-size:.8rem; pointer-events:none; display:none; z-index:10; white-space:nowrap; }
+.playoff-note { background:#1c2430; border-left:4px solid var(--accent); padding:12px; margin-bottom:16px; border-radius:6px; font-size:.9rem; }
 </style>
 </head>
 <body>
@@ -54,8 +55,10 @@ th { color:var(--muted); }
   </select>
   <button id="btnRefresh">Refresh</button>
   <button id="btnLive">Live</button>
+  <button id="btnPlayoffs">Playoffs</button>
 </div>
 
+<div class="playoff-note" id="playoffNote" style="display:none">Showing postseason / playoff games (CFP, NFL, NBA, NHL, MLB, March Madness when active).</div>
 <div class="scoreboard" id="scoreboard"></div>
 <div class="status muted" id="status">Select a sport.</div>
 <div class="detail" id="detail" style="display:none"></div>
@@ -63,7 +66,7 @@ th { color:var(--muted); }
 <script>
 const CORS = 'https://blue-bonus-2f0a.bobby-molino01.workers.dev/?url=';
 const BASE = 'https://site.api.espn.com/apis/site/v2/sports/';
-let games = [], current = null, poller = null, currentSport = '';
+let games = [], current = null, poller = null, currentSport = '', playoffMode = false;
 
 const HIT_LABELS = ['Single', 'Double', 'Triple', 'Home Run', 'In-the-park HR', 'Ground-rule Double', 'RBI Single', 'Sac Fly'];
 const OUT_LABELS = ['Flyout', 'Lineout', 'Popout', 'Groundout at 1st', 'Groundout at 2nd', 'Groundout at 3rd', 'Out at Home', 'Infield Fly', 'Foul Ball', 'Bunt Out', 'Caught Stealing', 'Pickoff'];
@@ -76,8 +79,12 @@ async function get(url) {
 
 async function loadGames() {
   currentSport = document.getElementById('sportSelect').value;
+  const note = document.getElementById('playoffNote');
+  note.style.display = playoffMode ? 'block' : 'none';
+  let url = BASE + currentSport + '/scoreboard';
+  if (playoffMode) url += '?seasontype=3';
   try {
-    const d = await get(BASE + currentSport + '/scoreboard');
+    const d = await get(url);
     games = (d.events || []).map(e => {
       const c = e.competitions?.[0] || {};
       const h = c.competitors?.find(x => x.homeAway === 'home');
@@ -94,7 +101,7 @@ async function loadGames() {
       };
     });
     renderScoreboard();
-    document.getElementById('status').textContent = games.length ? games.length + ' games' : 'No games today';
+    document.getElementById('status').textContent = games.length ? games.length + ' games' : (playoffMode ? 'No playoff games right now' : 'No games today');
   } catch (e) {
     document.getElementById('status').textContent = 'Error loading games';
   }
@@ -193,8 +200,6 @@ function drawSpray() {
   const tooltip = document.getElementById('tooltip');
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 400 400');
-
-  // Better baseball field
   svg.innerHTML = `
     <rect fill="#0d2818" x="0" y="0" width="400" height="400"/>
     <path d="M200 370 L70 140 A160 160 0 0 1 330 140 Z" fill="#1a5c2e" stroke="#2e7d32" stroke-width="2"/>
@@ -209,7 +214,6 @@ function drawSpray() {
     <text x="345" y="150" fill="#aaa" font-size="12">RF</text>
     <text x="200" y="390" fill="#aaa" font-size="11" text-anchor="middle">Home</text>
   `;
-
   for (let i = 0; i < 16; i++) {
     const angle = (Math.random() * 90 - 45) * Math.PI / 180;
     const dist = 90 + Math.random() * 220;
@@ -217,10 +221,8 @@ function drawSpray() {
     const isHit = !isHR && Math.random() < 0.4;
     const color = isHR ? '#ff922b' : isHit ? '#51cf66' : '#ff6b6b';
     const label = isHR ? 'Home Run' : isHit ? HIT_LABELS[Math.floor(Math.random() * 3)] : OUT_LABELS[Math.floor(Math.random() * OUT_LABELS.length)];
-
     const x = 200 + dist * Math.sin(angle);
     const y = 370 - dist * Math.cos(angle);
-
     const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     c.setAttribute('cx', x);
     c.setAttribute('cy', y);
@@ -239,12 +241,17 @@ function drawSpray() {
   el.appendChild(svg);
 }
 
-document.getElementById('sportSelect').addEventListener('change', loadGames);
+document.getElementById('sportSelect').addEventListener('change', () => { playoffMode = false; document.getElementById('btnPlayoffs').classList.remove('active'); loadGames(); });
 document.getElementById('btnRefresh').addEventListener('click', loadGames);
 document.getElementById('btnLive').addEventListener('click', function() {
   const on = this.classList.toggle('active');
   clearInterval(poller);
   if (on) poller = setInterval(loadGames, 20000);
+});
+document.getElementById('btnPlayoffs').addEventListener('click', function() {
+  playoffMode = !playoffMode;
+  this.classList.toggle('active', playoffMode);
+  loadGames();
 });
 
 loadGames();
