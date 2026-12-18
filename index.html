@@ -159,13 +159,16 @@ function renderBracket() {
   });
   html += `</div></div>`;
   el.innerHTML = html;
-  el.querySelectorAll('.bracket-game').forEach(card => {
-    card.addEventListener('click', () => {
-      el.querySelectorAll('.bracket-game').forEach(c => c.classList.remove('selected'));
-      card.classList.add('selected');
-      loadGame(+card.dataset.idx);
+  // Attach clicks after the HTML is in the page
+  setTimeout(() => {
+    el.querySelectorAll('.bracket-game').forEach(card => {
+      card.onclick = () => {
+        el.querySelectorAll('.bracket-game').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        loadGame(+card.dataset.idx);
+      };
     });
-  });
+  }, 50);
 }
 
 async function loadGame(idx) {
@@ -180,18 +183,29 @@ async function loadGame(idx) {
     detail.innerHTML = isBB ? renderBaseball(d) : renderOther(d);
     setTimeout(() => drawField(), 50);
   } catch (e) {
-    detail.innerHTML = '<div class="muted">Could not load details.</div>';
+    // Still show the score even if details fail
+    detail.innerHTML = `<div class="section-title">${current.fullAway} ${current.awayScore} @ ${current.fullHome} ${current.homeScore}</div>
+      <div class="muted">${current.status}</div>
+      <div class="muted" style="margin-top:12px">Could not load full details.</div>`;
   }
 }
 
 function renderOther(d) {
   const box = d.boxscore || {};
-  let html = `<div class="section-title">${current.fullAway} @ ${current.fullHome}</div>
+  let html = `<div class="section-title">${current.fullAway} ${current.awayScore} @ ${current.fullHome} ${current.homeScore}</div>
+    <div class="muted" style="margin-bottom:12px">${current.status}</div>
     <div class="field" id="fieldVisual"></div>
     <table><thead><tr><th>Team</th><th>Score</th></tr></thead><tbody>`;
-  (box.teams || []).forEach(t => {
-    html += `<tr><td>${t.team?.displayName || ''}</td><td>${t.score || 0}</td></tr>`;
-  });
+  // Prefer boxscore scores, fall back to the ones we already have
+  const teams = box.teams || [];
+  if (teams.length) {
+    teams.forEach(t => {
+      html += `<tr><td>${t.team?.displayName || ''}</td><td>${t.score ?? '—'}</td></tr>`;
+    });
+  } else {
+    html += `<tr><td>${current.fullAway}</td><td>${current.awayScore}</td></tr>`;
+    html += `<tr><td>${current.fullHome}</td><td>${current.homeScore}</td></tr>`;
+  }
   html += '</tbody></table>';
   (box.teams || []).forEach(t => {
     const top = (t.players || []).slice(0, 8);
@@ -200,7 +214,7 @@ function renderOther(d) {
       top.forEach(p => {
         const st = p.stats || {};
         const line = Object.entries(st).filter(([k]) => !['name','id'].includes(k)).slice(0, 5).map(([k,v]) => `${k} ${v}`).join(' • ');
-        html += `<tr><td>${p.displayName || p.athlete?.displayName || 'Player'}</td><td class="muted">${line}</td></tr>`;
+        html += `<tr><td>${p.displayName || p.athlete?.displayName || 'Player'}</td><td class="muted">${line || '—'}</td></tr>`;
       });
       html += '</tbody></table>';
     }
@@ -213,9 +227,10 @@ function renderBaseball(d) {
   const last = plays[plays.length - 1] || {};
   const c = last.count || {};
   const seq = (last.pitchSequence || []).slice(-8);
-  let html = `<div class="count"><span class="balls">${c.balls||0}</span>-<span class="strikes">${c.strikes||0}</span> <span class="outs">${c.outs||0}</span> out</div>
+  let html = `<div class="section-title">${current.fullAway} ${current.awayScore} @ ${current.fullHome} ${current.homeScore}</div>
+    <div class="muted" style="margin-bottom:8px">${current.status}</div>
+    <div class="count"><span class="balls">${c.balls||0}</span>-<span class="strikes">${c.strikes||0}</span> <span class="outs">${c.outs||0}</span> out</div>
     <div style="margin:10px 0">${seq.map(p => `<span class="pitch PITCH-${p.type||'FF'}">${(p.type||'?').slice(0,2)}</span>`).join('')}</div>
-    <div class="muted" style="margin-bottom:12px">${current.fullAway} @ ${current.fullHome}</div>
     <div class="spray" id="fieldVisual"><div class="tooltip" id="tooltip"></div></div>`;
 
   const recent = plays.slice(-8).reverse();
