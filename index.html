@@ -133,13 +133,6 @@ function renderScoreboard() {
       <div class="status-sm">${g.status}</div>
     </div>
   `).join('');
-  el.querySelectorAll('.game-card').forEach(card => {
-    card.addEventListener('click', () => {
-      el.querySelectorAll('.game-card').forEach(c => c.classList.remove('selected'));
-      card.classList.add('selected');
-      loadGame(+card.dataset.idx);
-    });
-  });
 }
 
 function renderBracket() {
@@ -159,15 +152,6 @@ function renderBracket() {
   });
   html += `</div></div>`;
   el.innerHTML = html;
-  setTimeout(() => {
-    el.querySelectorAll('.bracket-game').forEach(card => {
-      card.onclick = () => {
-        el.querySelectorAll('.bracket-game').forEach(c => c.classList.remove('selected'));
-        card.classList.add('selected');
-        loadGame(+card.dataset.idx);
-      };
-    });
-  }, 50);
 }
 
 async function loadGame(idx) {
@@ -197,18 +181,29 @@ function renderOther(d) {
   html += `<tr><td>${current.fullAway}</td><td>${current.awayScore}</td></tr>`;
   html += `<tr><td>${current.fullHome}</td><td>${current.homeScore}</td></tr>`;
   html += '</tbody></table>';
+
+  let hasStats = false;
   (box.teams || []).forEach(t => {
-    const top = (t.players || []).slice(0, 8);
+    const players = t.players || t.athletes || [];
+    const top = players.slice(0, 10);
     if (top.length) {
-      html += `<div style="margin-top:16px"><b>${t.team?.displayName || ''}</b></div><table><tbody>`;
+      hasStats = true;
+      html += `<div style="margin-top:16px"><b>${t.team?.displayName || t.displayName || ''}</b></div><table><tbody>`;
       top.forEach(p => {
-        const st = p.stats || {};
-        const line = Object.entries(st).filter(([k]) => !['name','id'].includes(k)).slice(0, 5).map(([k,v]) => `${k} ${v}`).join(' • ');
-        html += `<tr><td>${p.displayName || p.athlete?.displayName || 'Player'}</td><td class="muted">${line || '—'}</td></tr>`;
+        const name = p.displayName || p.athlete?.displayName || p.name || 'Player';
+        const st = p.stats || p.statistics || {};
+        let line = '';
+        if (typeof st === 'object') {
+          line = Object.entries(st).filter(([k]) => !['name','id','athlete'].includes(k)).slice(0, 6).map(([k,v]) => `${k} ${v}`).join(' • ');
+        }
+        html += `<tr><td>${name}</td><td class="muted">${line || 'No stats available'}</td></tr>`;
       });
       html += '</tbody></table>';
     }
   });
+  if (!hasStats) {
+    html += `<div class="muted" style="margin-top:16px">Player stats not available for this game from the free data.</div>`;
+  }
   return html;
 }
 
@@ -234,14 +229,17 @@ function renderBaseball(d) {
   }
 
   const box = d.boxscore || {};
+  let hasStats = false;
   (box.teams || []).forEach(t => {
     const players = t.players || [];
     const pit = players.find(p => p.position === 'P' || p.stats?.pitching);
     const bat = players.find(p => p.stats?.batting);
+    if (pit || bat) hasStats = true;
     if (pit) html += `<div style="margin-top:8px"><b>P:</b> ${pit.displayName || ''} — ${pit.stats?.inningsPitched||0} IP, ${pit.stats?.strikeOuts||0} K, ${pit.stats?.earnedRuns||0} ER</div>`;
     if (bat) html += `<div><b>B:</b> ${bat.displayName || ''} — ${bat.stats?.avg||'—'} AVG, ${bat.stats?.homeRuns||0} HR, ${bat.stats?.rbi||0} RBI</div>`;
     const topBat = players.filter(p => p.stats?.batting).slice(0, 5);
     if (topBat.length) {
+      hasStats = true;
       html += `<table style="margin-top:8px"><thead><tr><th>Batter</th><th>AVG</th><th>HR</th><th>RBI</th></tr></thead><tbody>`;
       topBat.forEach(p => {
         html += `<tr><td>${p.displayName || ''}</td><td>${p.stats?.avg || '—'}</td><td>${p.stats?.homeRuns || 0}</td><td>${p.stats?.rbi || 0}</td></tr>`;
@@ -249,6 +247,7 @@ function renderBaseball(d) {
       html += `</tbody></table>`;
     }
   });
+  if (!hasStats) html += `<div class="muted" style="margin-top:12px">Player stats not available for this game.</div>`;
   return html;
 }
 
@@ -257,21 +256,15 @@ function drawField() {
   if (!el) return;
   el.innerHTML = '';
   const sport = currentSport;
-  if (sport.includes('baseball')) {
-    drawSpray(el);
-  } else if (sport.includes('football')) {
-    drawFootball(el);
-  } else if (sport.includes('basketball')) {
-    drawBasketball(el);
-  } else if (sport.includes('hockey')) {
-    drawHockey(el);
-  }
+  if (sport.includes('baseball')) drawSpray(el);
+  else if (sport.includes('football')) drawFootball(el);
+  else if (sport.includes('basketball')) drawBasketball(el);
+  else if (sport.includes('hockey')) drawHockey(el);
 }
 
 function drawSpray(el) {
   const tooltip = document.createElement('div');
   tooltip.className = 'tooltip';
-  tooltip.id = 'tooltip';
   el.appendChild(tooltip);
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 400 400');
@@ -354,6 +347,23 @@ function drawHockey(el) {
   `;
   el.appendChild(svg);
 }
+
+// Event delegation so clicks always work
+document.getElementById('scoreboard').addEventListener('click', (e) => {
+  const card = e.target.closest('.game-card');
+  if (!card) return;
+  document.querySelectorAll('.game-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  loadGame(+card.dataset.idx);
+});
+
+document.getElementById('bracketSection').addEventListener('click', (e) => {
+  const card = e.target.closest('.bracket-game');
+  if (!card) return;
+  document.querySelectorAll('.bracket-game').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  loadGame(+card.dataset.idx);
+});
 
 document.getElementById('sportSelect').addEventListener('change', () => { playoffMode = false; document.getElementById('btnPlayoffs').classList.remove('active'); loadGames(); });
 document.getElementById('btnRefresh').addEventListener('click', loadGames);
