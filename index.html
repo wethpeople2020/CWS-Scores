@@ -180,14 +180,13 @@ async function loadGame(idx) {
 }
 
 function renderOther(d) {
-  let html = `<div class="section-title">${current.fullAway} ${current.awayScore} @ ${current.fullHome} ${current.homeScore}</div>
+  return `<div class="section-title">${current.fullAway} ${current.awayScore} @ ${current.fullHome} ${current.homeScore}</div>
     <div class="muted" style="margin-bottom:12px">${current.status}</div>
     <div class="field" id="fieldVisual"></div>
     <table><thead><tr><th>Team</th><th>Score</th></tr></thead><tbody>
       <tr><td>${current.fullAway}</td><td>${current.awayScore}</td></tr>
       <tr><td>${current.fullHome}</td><td>${current.homeScore}</td></tr>
     </tbody></table>`;
-  return html;
 }
 
 function renderBaseball(d) {
@@ -195,12 +194,11 @@ function renderBaseball(d) {
   const last = plays[plays.length - 1] || {};
   const c = last.count || {};
   const seq = (last.pitchSequence || []).slice(-8);
-  let html = `<div class="section-title">${current.fullAway} ${current.awayScore} @ ${current.fullHome} ${current.homeScore}</div>
+  return `<div class="section-title">${current.fullAway} ${current.awayScore} @ ${current.fullHome} ${current.homeScore}</div>
     <div class="muted" style="margin-bottom:8px">${current.status}</div>
     <div class="count"><span class="balls">${c.balls||0}</span>-<span class="strikes">${c.strikes||0}</span> <span class="outs">${c.outs||0}</span> out</div>
     <div style="margin:10px 0">${seq.map(p => `<span class="pitch PITCH-${p.type||'FF'}">${(p.type||'?').slice(0,2)}</span>`).join('')}</div>
     <div class="spray" id="fieldVisual"><div class="tooltip" id="tooltip"></div></div>`;
-  return html;
 }
 
 function drawField() {
@@ -300,17 +298,18 @@ function drawHockey(el) {
   el.appendChild(svg);
 }
 
-// Reliable click handling with event delegation
-document.body.addEventListener('click', (e) => {
+function handleCardClick(e) {
   const card = e.target.closest('.game-card, .bracket-game');
   if (!card) return;
-  const idx = +card.dataset.idx;
-  if (isNaN(idx)) return;
+  const idx = parseInt(card.getAttribute('data-idx'), 10);
+  if (isNaN(idx) || !games[idx]) return;
 
   document.querySelectorAll('.game-card, .bracket-game').forEach(c => c.classList.remove('selected'));
   card.classList.add('selected');
   loadGame(idx);
-});
+}
+
+document.addEventListener('click', handleCardClick);
 
 document.getElementById('sportSelect').addEventListener('change', () => { playoffMode = false; document.getElementById('btnPlayoffs').classList.remove('active'); loadGames(); });
 document.getElementById('btnRefresh').addEventListener('click', loadGames);
