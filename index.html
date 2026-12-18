@@ -30,8 +30,8 @@ th { color:var(--muted); }
 .PITCH-FF,.PITCH-SI{background:var(--green);color:#000} .PITCH-SL,.PITCH-CU{background:var(--accent);color:#000}
 .plays { margin-top:12px; font-size:.95rem; }
 .play-line { padding:6px 0; border-bottom:1px solid #2a3441; }
-.spray { max-width:420px; margin:16px auto; aspect-ratio:1; position:relative; }
-.spray svg { width:100%; height:100%; }
+.spray, .field { max-width:480px; margin:16px auto; aspect-ratio:1.2; position:relative; background:#0d1117; border-radius:8px; overflow:hidden; }
+.spray svg, .field svg { width:100%; height:100%; }
 .section-title { font-size:1.25rem; margin-bottom:10px; font-weight:700; }
 .tooltip { position:absolute; background:#1c2430; border:1px solid #3a4658; border-radius:6px; padding:6px 10px; font-size:.8rem; pointer-events:none; display:none; z-index:10; white-space:nowrap; }
 .playoff-note { background:#1c2430; border-left:4px solid var(--accent); padding:12px; margin-bottom:16px; border-radius:6px; font-size:.9rem; }
@@ -39,11 +39,13 @@ th { color:var(--muted); }
 .bracket-title { text-align:center; font-size:1.8rem; font-weight:900; letter-spacing:3px; margin-bottom:24px; text-transform:uppercase; }
 .bracket { display:flex; flex-direction:column; gap:28px; align-items:center; }
 .bracket-row { display:flex; flex-wrap:wrap; gap:20px; justify-content:center; }
-.bracket-game { background:#111820; border:1px solid #3a4a60; border-radius:10px; padding:12px 16px; min-width:190px; text-align:center; position:relative; }
-.bracket-game:before { content:''; position:absolute; left:50%; top:-14px; width:2px; height:14px; background:#3a4a60; transform:translateX(-50%); }
+.bracket-game { background:#111820; border:1px solid #3a4a60; border-radius:10px; padding:12px 16px; min-width:190px; text-align:center; position:relative; cursor:pointer; }
+.bracket-game:hover { border-color:var(--accent); }
+.bracket-game.selected { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
 .bracket-game .team { font-weight:700; font-size:1rem; }
 .bracket-game .score-line { font-size:1.25rem; font-weight:800; margin:2px 0; }
 .bracket-game .vs { font-size:.7rem; color:var(--muted); margin:4px 0; letter-spacing:1px; }
+.logo { width:22px; height:22px; vertical-align:middle; margin-right:6px; border-radius:2px; }
 </style>
 </head>
 <body>
@@ -109,7 +111,9 @@ async function loadGames() {
         homeScore: h?.score ?? '0',
         awayScore: a?.score ?? '0',
         fullHome: h?.team?.displayName || 'Home',
-        fullAway: a?.team?.displayName || 'Away'
+        fullAway: a?.team?.displayName || 'Away',
+        homeLogo: h?.team?.logo || '',
+        awayLogo: a?.team?.logo || ''
       };
     });
     renderScoreboard();
@@ -124,8 +128,8 @@ function renderScoreboard() {
   const el = document.getElementById('scoreboard');
   el.innerHTML = games.map((g, i) => `
     <div class="game-card" data-idx="${i}">
-      <div class="teams"><span>${g.away}</span><span class="score">${g.awayScore}</span></div>
-      <div class="teams"><span>${g.home}</span><span class="score">${g.homeScore}</span></div>
+      <div class="teams"><span>${g.awayLogo ? `<img class="logo" src="${g.awayLogo}" alt="">` : ''}${g.away}</span><span class="score">${g.awayScore}</span></div>
+      <div class="teams"><span>${g.homeLogo ? `<img class="logo" src="${g.homeLogo}" alt="">` : ''}${g.home}</span><span class="score">${g.homeScore}</span></div>
       <div class="status-sm">${g.status}</div>
     </div>
   `).join('');
@@ -145,16 +149,23 @@ function renderBracket() {
     return;
   }
   let html = `<div class="bracket-title">Playoffs</div><div class="bracket"><div class="bracket-row">`;
-  games.forEach(g => {
-    html += `<div class="bracket-game">
-      <div class="team score-line">${g.away} ${g.awayScore}</div>
+  games.forEach((g, i) => {
+    html += `<div class="bracket-game" data-idx="${i}">
+      <div class="team score-line">${g.awayLogo ? `<img class="logo" src="${g.awayLogo}" alt="">` : ''}${g.away} ${g.awayScore}</div>
       <div class="vs">VS</div>
-      <div class="team score-line">${g.home} ${g.homeScore}</div>
+      <div class="team score-line">${g.homeLogo ? `<img class="logo" src="${g.homeLogo}" alt="">` : ''}${g.home} ${g.homeScore}</div>
       <div class="status-sm">${g.status}</div>
     </div>`;
   });
   html += `</div></div>`;
   el.innerHTML = html;
+  el.querySelectorAll('.bracket-game').forEach(card => {
+    card.addEventListener('click', () => {
+      el.querySelectorAll('.bracket-game').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      loadGame(+card.dataset.idx);
+    });
+  });
 }
 
 async function loadGame(idx) {
@@ -167,6 +178,7 @@ async function loadGame(idx) {
   try {
     const d = await get(BASE + currentSport + '/summary?event=' + current.id);
     detail.innerHTML = isBB ? renderBaseball(d) : renderOther(d);
+    setTimeout(() => drawField(), 50);
   } catch (e) {
     detail.innerHTML = '<div class="muted">Could not load details.</div>';
   }
@@ -175,18 +187,19 @@ async function loadGame(idx) {
 function renderOther(d) {
   const box = d.boxscore || {};
   let html = `<div class="section-title">${current.fullAway} @ ${current.fullHome}</div>
+    <div class="field" id="fieldVisual"></div>
     <table><thead><tr><th>Team</th><th>Score</th></tr></thead><tbody>`;
   (box.teams || []).forEach(t => {
     html += `<tr><td>${t.team?.displayName || ''}</td><td>${t.score || 0}</td></tr>`;
   });
   html += '</tbody></table>';
   (box.teams || []).forEach(t => {
-    const top = (t.players || []).slice(0, 7);
+    const top = (t.players || []).slice(0, 8);
     if (top.length) {
       html += `<div style="margin-top:16px"><b>${t.team?.displayName || ''}</b></div><table><tbody>`;
       top.forEach(p => {
         const st = p.stats || {};
-        const line = Object.entries(st).filter(([k]) => !['name','id'].includes(k)).slice(0, 4).map(([k,v]) => `${k} ${v}`).join(' • ');
+        const line = Object.entries(st).filter(([k]) => !['name','id'].includes(k)).slice(0, 5).map(([k,v]) => `${k} ${v}`).join(' • ');
         html += `<tr><td>${p.displayName || p.athlete?.displayName || 'Player'}</td><td class="muted">${line}</td></tr>`;
       });
       html += '</tbody></table>';
@@ -202,9 +215,10 @@ function renderBaseball(d) {
   const seq = (last.pitchSequence || []).slice(-8);
   let html = `<div class="count"><span class="balls">${c.balls||0}</span>-<span class="strikes">${c.strikes||0}</span> <span class="outs">${c.outs||0}</span> out</div>
     <div style="margin:10px 0">${seq.map(p => `<span class="pitch PITCH-${p.type||'FF'}">${(p.type||'?').slice(0,2)}</span>`).join('')}</div>
-    <div class="muted" style="margin-bottom:12px">${current.fullAway} @ ${current.fullHome}</div>`;
+    <div class="muted" style="margin-bottom:12px">${current.fullAway} @ ${current.fullHome}</div>
+    <div class="spray" id="fieldVisual"><div class="tooltip" id="tooltip"></div></div>`;
 
-  const recent = plays.slice(-6).reverse();
+  const recent = plays.slice(-8).reverse();
   if (recent.length) {
     html += `<div class="plays"><b>Recent Plays</b>`;
     recent.forEach(p => {
@@ -216,20 +230,44 @@ function renderBaseball(d) {
 
   const box = d.boxscore || {};
   (box.teams || []).forEach(t => {
-    const pit = (t.players || []).find(p => p.position === 'P' || p.stats?.pitching);
-    const bat = (t.players || []).find(p => p.stats?.batting);
-    if (pit) html += `<div style="margin-top:8px"><b>P:</b> ${pit.displayName || ''} — ${pit.stats?.inningsPitched||0} IP, ${pit.stats?.strikeOuts||0} K</div>`;
-    if (bat) html += `<div><b>B:</b> ${bat.displayName || ''} — ${bat.stats?.avg||'—'} AVG, ${bat.stats?.homeRuns||0} HR</div>`;
+    const players = t.players || [];
+    const pit = players.find(p => p.position === 'P' || p.stats?.pitching);
+    const bat = players.find(p => p.stats?.batting);
+    if (pit) html += `<div style="margin-top:8px"><b>P:</b> ${pit.displayName || ''} — ${pit.stats?.inningsPitched||0} IP, ${pit.stats?.strikeOuts||0} K, ${pit.stats?.earnedRuns||0} ER</div>`;
+    if (bat) html += `<div><b>B:</b> ${bat.displayName || ''} — ${bat.stats?.avg||'—'} AVG, ${bat.stats?.homeRuns||0} HR, ${bat.stats?.rbi||0} RBI</div>`;
+    const topBat = players.filter(p => p.stats?.batting).slice(0, 5);
+    if (topBat.length) {
+      html += `<table style="margin-top:8px"><thead><tr><th>Batter</th><th>AVG</th><th>HR</th><th>RBI</th></tr></thead><tbody>`;
+      topBat.forEach(p => {
+        html += `<tr><td>${p.displayName || ''}</td><td>${p.stats?.avg || '—'}</td><td>${p.stats?.homeRuns || 0}</td><td>${p.stats?.rbi || 0}</td></tr>`;
+      });
+      html += `</tbody></table>`;
+    }
   });
-  html += `<div class="spray" id="spray"><div class="tooltip" id="tooltip"></div></div>`;
-  setTimeout(() => drawSpray(), 50);
   return html;
 }
 
-function drawSpray() {
-  const el = document.getElementById('spray');
+function drawField() {
+  const el = document.getElementById('fieldVisual');
   if (!el) return;
-  const tooltip = document.getElementById('tooltip');
+  el.innerHTML = '';
+  const sport = currentSport;
+  if (sport.includes('baseball')) {
+    drawSpray(el);
+  } else if (sport.includes('football')) {
+    drawFootball(el);
+  } else if (sport.includes('basketball')) {
+    drawBasketball(el);
+  } else if (sport.includes('hockey')) {
+    drawHockey(el);
+  }
+}
+
+function drawSpray(el) {
+  const tooltip = document.createElement('div');
+  tooltip.className = 'tooltip';
+  tooltip.id = 'tooltip';
+  el.appendChild(tooltip);
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 400 400');
   svg.innerHTML = `
@@ -256,10 +294,7 @@ function drawSpray() {
     const x = 200 + dist * Math.sin(angle);
     const y = 370 - dist * Math.cos(angle);
     const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    c.setAttribute('cx', x);
-    c.setAttribute('cy', y);
-    c.setAttribute('r', 6);
-    c.setAttribute('fill', color);
+    c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 6); c.setAttribute('fill', color);
     c.style.cursor = 'pointer';
     c.addEventListener('mouseenter', (e) => {
       tooltip.textContent = label;
@@ -270,6 +305,48 @@ function drawSpray() {
     c.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
     svg.appendChild(c);
   }
+  el.appendChild(svg);
+}
+
+function drawFootball(el) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 480 300');
+  svg.innerHTML = `
+    <rect fill="#0a3d0a" width="480" height="300"/>
+    <rect fill="#1a5c1a" x="20" y="20" width="440" height="260" stroke="#fff" stroke-width="2"/>
+    ${Array.from({length:11}, (_,i) => `<line x1="${40 + i*40}" y1="20" x2="${40 + i*40}" y2="280" stroke="#fff" stroke-width="1" opacity="0.6"/>`).join('')}
+    <line x1="240" y1="20" x2="240" y2="280" stroke="#fff" stroke-width="3"/>
+    <circle cx="240" cy="150" r="30" fill="none" stroke="#fff" stroke-width="2"/>
+    <text x="240" y="155" fill="#fff" font-size="14" text-anchor="middle">50</text>
+  `;
+  el.appendChild(svg);
+}
+
+function drawBasketball(el) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 400 300');
+  svg.innerHTML = `
+    <rect fill="#c45c26" width="400" height="300"/>
+    <rect fill="none" x="20" y="20" width="360" height="260" stroke="#fff" stroke-width="3"/>
+    <circle cx="200" cy="150" r="40" fill="none" stroke="#fff" stroke-width="2"/>
+    <line x1="20" y1="150" x2="380" y2="150" stroke="#fff" stroke-width="2"/>
+    <path d="M60 70 A80 80 0 0 1 60 230" fill="none" stroke="#fff" stroke-width="2"/>
+    <path d="M340 70 A80 80 0 0 0 340 230" fill="none" stroke="#fff" stroke-width="2"/>
+  `;
+  el.appendChild(svg);
+}
+
+function drawHockey(el) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 480 280');
+  svg.innerHTML = `
+    <rect fill="#d0d0d0" width="480" height="280"/>
+    <rect fill="#e8e8e8" x="30" y="30" width="420" height="220" rx="80" stroke="#000" stroke-width="3"/>
+    <line x1="240" y1="30" x2="240" y2="250" stroke="#f00" stroke-width="4"/>
+    <circle cx="240" cy="140" r="30" fill="none" stroke="#00f" stroke-width="2"/>
+    <circle cx="120" cy="140" r="20" fill="none" stroke="#00f" stroke-width="2"/>
+    <circle cx="360" cy="140" r="20" fill="none" stroke="#00f" stroke-width="2"/>
+  `;
   el.appendChild(svg);
 }
 
