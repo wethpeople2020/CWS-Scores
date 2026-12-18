@@ -164,46 +164,29 @@ async function loadGame(idx) {
   try {
     const d = await get(BASE + currentSport + '/summary?event=' + current.id);
     detail.innerHTML = isBB ? renderBaseball(d) : renderOther(d);
-    setTimeout(() => drawField(), 50);
+    setTimeout(() => drawField(), 80);
   } catch (e) {
-    detail.innerHTML = `<div class="section-title">${current.fullAway} ${current.awayScore} @ ${current.fullHome} ${current.homeScore}</div>
+    detail.innerHTML = `
+      <div class="section-title">${current.fullAway} ${current.awayScore} @ ${current.fullHome} ${current.homeScore}</div>
       <div class="muted">${current.status}</div>
-      <div class="muted" style="margin-top:12px">Could not load full details.</div>`;
+      <div class="field" id="fieldVisual"></div>
+      <table><thead><tr><th>Team</th><th>Score</th></tr></thead><tbody>
+        <tr><td>${current.fullAway}</td><td>${current.awayScore}</td></tr>
+        <tr><td>${current.fullHome}</td><td>${current.homeScore}</td></tr>
+      </tbody></table>
+      <div class="muted" style="margin-top:12px">Full details not available.</div>`;
+    setTimeout(() => drawField(), 80);
   }
 }
 
 function renderOther(d) {
-  const box = d.boxscore || {};
   let html = `<div class="section-title">${current.fullAway} ${current.awayScore} @ ${current.fullHome} ${current.homeScore}</div>
     <div class="muted" style="margin-bottom:12px">${current.status}</div>
     <div class="field" id="fieldVisual"></div>
-    <table><thead><tr><th>Team</th><th>Score</th></tr></thead><tbody>`;
-  html += `<tr><td>${current.fullAway}</td><td>${current.awayScore}</td></tr>`;
-  html += `<tr><td>${current.fullHome}</td><td>${current.homeScore}</td></tr>`;
-  html += '</tbody></table>';
-
-  let hasStats = false;
-  (box.teams || []).forEach(t => {
-    const players = t.players || t.athletes || [];
-    const top = players.slice(0, 10);
-    if (top.length) {
-      hasStats = true;
-      html += `<div style="margin-top:16px"><b>${t.team?.displayName || t.displayName || ''}</b></div><table><tbody>`;
-      top.forEach(p => {
-        const name = p.displayName || p.athlete?.displayName || p.name || 'Player';
-        const st = p.stats || p.statistics || {};
-        let line = '';
-        if (typeof st === 'object') {
-          line = Object.entries(st).filter(([k]) => !['name','id','athlete'].includes(k)).slice(0, 6).map(([k,v]) => `${k} ${v}`).join(' • ');
-        }
-        html += `<tr><td>${name}</td><td class="muted">${line || 'No stats available'}</td></tr>`;
-      });
-      html += '</tbody></table>';
-    }
-  });
-  if (!hasStats) {
-    html += `<div class="muted" style="margin-top:16px">Player stats not available for this game from the free data.</div>`;
-  }
+    <table><thead><tr><th>Team</th><th>Score</th></tr></thead><tbody>
+      <tr><td>${current.fullAway}</td><td>${current.awayScore}</td></tr>
+      <tr><td>${current.fullHome}</td><td>${current.homeScore}</td></tr>
+    </tbody></table>`;
   return html;
 }
 
@@ -217,37 +200,6 @@ function renderBaseball(d) {
     <div class="count"><span class="balls">${c.balls||0}</span>-<span class="strikes">${c.strikes||0}</span> <span class="outs">${c.outs||0}</span> out</div>
     <div style="margin:10px 0">${seq.map(p => `<span class="pitch PITCH-${p.type||'FF'}">${(p.type||'?').slice(0,2)}</span>`).join('')}</div>
     <div class="spray" id="fieldVisual"><div class="tooltip" id="tooltip"></div></div>`;
-
-  const recent = plays.slice(-8).reverse();
-  if (recent.length) {
-    html += `<div class="plays"><b>Recent Plays</b>`;
-    recent.forEach(p => {
-      const text = p.text || p.playDescription || p.result || '';
-      if (text) html += `<div class="play-line">${text}</div>`;
-    });
-    html += `</div>`;
-  }
-
-  const box = d.boxscore || {};
-  let hasStats = false;
-  (box.teams || []).forEach(t => {
-    const players = t.players || [];
-    const pit = players.find(p => p.position === 'P' || p.stats?.pitching);
-    const bat = players.find(p => p.stats?.batting);
-    if (pit || bat) hasStats = true;
-    if (pit) html += `<div style="margin-top:8px"><b>P:</b> ${pit.displayName || ''} — ${pit.stats?.inningsPitched||0} IP, ${pit.stats?.strikeOuts||0} K, ${pit.stats?.earnedRuns||0} ER</div>`;
-    if (bat) html += `<div><b>B:</b> ${bat.displayName || ''} — ${bat.stats?.avg||'—'} AVG, ${bat.stats?.homeRuns||0} HR, ${bat.stats?.rbi||0} RBI</div>`;
-    const topBat = players.filter(p => p.stats?.batting).slice(0, 5);
-    if (topBat.length) {
-      hasStats = true;
-      html += `<table style="margin-top:8px"><thead><tr><th>Batter</th><th>AVG</th><th>HR</th><th>RBI</th></tr></thead><tbody>`;
-      topBat.forEach(p => {
-        html += `<tr><td>${p.displayName || ''}</td><td>${p.stats?.avg || '—'}</td><td>${p.stats?.homeRuns || 0}</td><td>${p.stats?.rbi || 0}</td></tr>`;
-      });
-      html += `</tbody></table>`;
-    }
-  });
-  if (!hasStats) html += `<div class="muted" style="margin-top:12px">Player stats not available for this game.</div>`;
   return html;
 }
 
@@ -348,21 +300,16 @@ function drawHockey(el) {
   el.appendChild(svg);
 }
 
-// Event delegation so clicks always work
-document.getElementById('scoreboard').addEventListener('click', (e) => {
-  const card = e.target.closest('.game-card');
+// Reliable click handling with event delegation
+document.body.addEventListener('click', (e) => {
+  const card = e.target.closest('.game-card, .bracket-game');
   if (!card) return;
-  document.querySelectorAll('.game-card').forEach(c => c.classList.remove('selected'));
-  card.classList.add('selected');
-  loadGame(+card.dataset.idx);
-});
+  const idx = +card.dataset.idx;
+  if (isNaN(idx)) return;
 
-document.getElementById('bracketSection').addEventListener('click', (e) => {
-  const card = e.target.closest('.bracket-game');
-  if (!card) return;
-  document.querySelectorAll('.bracket-game').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.game-card, .bracket-game').forEach(c => c.classList.remove('selected'));
   card.classList.add('selected');
-  loadGame(+card.dataset.idx);
+  loadGame(idx);
 });
 
 document.getElementById('sportSelect').addEventListener('change', () => { playoffMode = false; document.getElementById('btnPlayoffs').classList.remove('active'); loadGames(); });
