@@ -7,19 +7,34 @@
 <style>
 :root { --bg:#0a0e14; --card:#12181f; --border:#2a3441; --text:#f0f4f8; --muted:#8b9bb4; --accent:#4dabf7; --green:#51cf66; --red:#ff6b6b; --yellow:#ffd43b; }
 * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
-body { background:var(--bg); color:var(--text); padding:20px; max-width:1400px; margin:0 auto; }
+body {
+  background: #0a1628 url('blueprint-bg.jpg') center/cover fixed no-repeat;
+  color: var(--text);
+  padding: 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+  min-height: 100vh;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 12, 24, 0.72);
+  z-index: -1;
+  pointer-events: none;
+}
 h1 { font-size:1.8rem; margin-bottom:16px; font-weight:800; background:linear-gradient(90deg,#4dabf7,#51cf66); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
 .controls { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:20px; }
-select, button { background:#1c2430; color:var(--text); border:1px solid #3a4658; border-radius:10px; padding:10px 16px; font-size:1rem; }
+select, button { background:#1c2430ee; color:var(--text); border:1px solid #3a4658; border-radius:10px; padding:10px 16px; font-size:1rem; }
 button { cursor:pointer; font-weight:600; } button:hover { border-color:var(--accent); background:#253040; } button.active { background:var(--accent); border-color:var(--accent); color:#000; }
 .scoreboard { display:flex; gap:14px; overflow-x:auto; padding-bottom:12px; margin-bottom:20px; }
-.game-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px 20px; min-width:250px; cursor:pointer; flex-shrink:0; transition:all .15s; }
+.game-card { background:#12181fee; border:1px solid var(--border); border-radius:14px; padding:16px 20px; min-width:250px; cursor:pointer; flex-shrink:0; transition:all .15s; }
 .game-card:hover { border-color:var(--accent); transform:translateY(-2px); }
 .game-card.selected { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
 .teams { display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:1.1rem; margin:6px 0; }
 .score { font-size:1.8rem; font-weight:900; }
 .status-sm { font-size:.85rem; color:var(--muted); margin-top:6px; }
-.detail { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; }
+.detail { background:#12181fee; border:1px solid var(--border); border-radius:14px; padding:20px; }
 .muted { color:var(--muted); }
 table { width:100%; border-collapse:collapse; margin-top:12px; font-size:.92rem; }
 th,td { padding:8px 12px; text-align:left; border-bottom:1px solid #2a3441; }
@@ -34,12 +49,12 @@ th { color:var(--muted); }
 .spray svg, .field svg { width:100%; height:100%; }
 .section-title { font-size:1.25rem; margin-bottom:10px; font-weight:700; }
 .tooltip { position:absolute; background:#1c2430; border:1px solid #3a4658; border-radius:6px; padding:6px 10px; font-size:.8rem; pointer-events:none; display:none; z-index:10; white-space:nowrap; }
-.playoff-note { background:#1c2430; border-left:4px solid var(--accent); padding:12px; margin-bottom:16px; border-radius:6px; font-size:.9rem; }
+.playoff-note { background:#1c2430ee; border-left:4px solid var(--accent); padding:12px; margin-bottom:16px; border-radius:6px; font-size:.9rem; }
 .bracket-wrap { margin-top:10px; }
 .bracket-title { text-align:center; font-size:1.8rem; font-weight:900; letter-spacing:3px; margin-bottom:24px; text-transform:uppercase; }
 .bracket { display:flex; flex-direction:column; gap:28px; align-items:center; }
 .bracket-row { display:flex; flex-wrap:wrap; gap:20px; justify-content:center; }
-.bracket-game { background:#111820; border:1px solid #3a4a60; border-radius:10px; padding:12px 16px; min-width:190px; text-align:center; position:relative; cursor:pointer; }
+.bracket-game { background:#111820ee; border:1px solid #3a4a60; border-radius:10px; padding:12px 16px; min-width:190px; text-align:center; position:relative; cursor:pointer; }
 .bracket-game:hover { border-color:var(--accent); }
 .bracket-game.selected { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
 .bracket-game .team { font-weight:700; font-size:1rem; }
@@ -298,7 +313,8 @@ function drawHockey(el) {
   el.appendChild(svg);
 }
 
-function handleCardClick(e) {
+// Single reliable click handler for both scoreboard and playoff bracket
+document.addEventListener('click', function(e) {
   const card = e.target.closest('.game-card, .bracket-game');
   if (!card) return;
   const idx = parseInt(card.getAttribute('data-idx'), 10);
@@ -307,9 +323,7 @@ function handleCardClick(e) {
   document.querySelectorAll('.game-card, .bracket-game').forEach(c => c.classList.remove('selected'));
   card.classList.add('selected');
   loadGame(idx);
-}
-
-document.addEventListener('click', handleCardClick);
+});
 
 document.getElementById('sportSelect').addEventListener('change', () => { playoffMode = false; document.getElementById('btnPlayoffs').classList.remove('active'); loadGames(); });
 document.getElementById('btnRefresh').addEventListener('click', loadGames);
