@@ -13,9 +13,9 @@ h1 { font-size:1.8rem; margin-bottom:16px; font-weight:800; background:linear-gr
 select, button { background:#1c2430; color:var(--text); border:1px solid #3a4658; border-radius:10px; padding:10px 16px; font-size:1rem; }
 button { cursor:pointer; font-weight:600; } button:hover { border-color:var(--accent); background:#253040; } button.active { background:var(--accent); border-color:var(--accent); color:#000; }
 .scoreboard { display:flex; gap:14px; overflow-x:auto; padding-bottom:12px; margin-bottom:20px; }
-.game-card, .bracket-game { background:#12181f; border:1px solid var(--border); border-radius:14px; padding:16px 20px; min-width:220px; cursor:pointer; transition:all .15s; }
-.game-card:hover, .bracket-game:hover { border-color:var(--accent); transform:translateY(-2px); }
-.game-card.selected, .bracket-game.selected { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
+.game-card { background:#12181f; border:1px solid var(--border); border-radius:14px; padding:16px 20px; min-width:220px; cursor:pointer; transition:all .15s; }
+.game-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+.game-card.selected { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
 .teams { display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:1.1rem; margin:6px 0; }
 .score { font-size:1.8rem; font-weight:900; }
 .status-sm { font-size:.85rem; color:var(--muted); margin-top:6px; }
@@ -31,10 +31,7 @@ th { color:var(--muted); }
 .bracket-title { text-align:center; font-size:1.8rem; font-weight:900; letter-spacing:3px; margin-bottom:24px; text-transform:uppercase; }
 .bracket { display:flex; flex-direction:column; gap:28px; align-items:center; }
 .bracket-row { display:flex; flex-wrap:wrap; gap:20px; justify-content:center; }
-.bracket-game { text-align:center; }
-.bracket-game .team { font-weight:700; font-size:1rem; }
-.bracket-game .score-line { font-size:1.25rem; font-weight:800; margin:2px 0; }
-.bracket-game .vs { font-size:.7rem; color:var(--muted); margin:4px 0; letter-spacing:1px; }
+.bracket-game { text-align:center; } /* kept for layout only */
 .logo { width:22px; height:22px; vertical-align:middle; margin-right:6px; border-radius:2px; }
 </style>
 </head>
@@ -128,10 +125,10 @@ function renderBracket() {
   }
   let html = `<div class="bracket-title">Playoffs</div><div class="bracket"><div class="bracket-row">`;
   games.forEach((g, i) => {
-    html += `<div class="bracket-game" data-idx="${i}">
-      <div class="team score-line">${g.awayLogo ? `<img class="logo" src="${g.awayLogo}">` : ''}${g.away} ${g.awayScore}</div>
-      <div class="vs">VS</div>
-      <div class="team score-line">${g.homeLogo ? `<img class="logo" src="${g.homeLogo}">` : ''}${g.home} ${g.homeScore}</div>
+    html += `<div class="game-card" data-idx="${i}" style="text-align:center; min-width:190px;">
+      <div style="font-weight:700; font-size:1.1rem;">${g.awayLogo ? `<img class="logo" src="${g.awayLogo}">` : ''}${g.away} ${g.awayScore}</div>
+      <div style="font-size:.7rem; color:#8b9bb4; margin:4px 0;">VS</div>
+      <div style="font-weight:700; font-size:1.1rem;">${g.homeLogo ? `<img class="logo" src="${g.homeLogo}">` : ''}${g.home} ${g.homeScore}</div>
       <div class="status-sm">${g.status}</div>
     </div>`;
   });
@@ -146,7 +143,7 @@ async function loadGame(idx) {
   detail.style.display = 'block';
   detail.innerHTML = '<div class="muted">Loading details...</div>';
   try {
-    const d = await get(BASE + currentSport + '/summary?event=' + current.id);
+    await get(BASE + currentSport + '/summary?event=' + current.id);
     detail.innerHTML = `
       <div class="section-title">${current.fullAway} ${current.awayScore} @ ${current.fullHome} ${current.homeScore}</div>
       <div class="muted" style="margin-bottom:12px">${current.status}</div>
@@ -186,14 +183,14 @@ function drawField() {
   }
 }
 
-// Same click code for both regular games and playoff games
+// Single click handler — only looks for game-card now
 document.addEventListener('click', function(e) {
-  const card = e.target.closest('.game-card') || e.target.closest('.bracket-game');
+  const card = e.target.closest('.game-card');
   if (!card) return;
   const idx = +card.dataset.idx;
   if (isNaN(idx) || !games[idx]) return;
 
-  document.querySelectorAll('.game-card, .bracket-game').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.game-card').forEach(c => c.classList.remove('selected'));
   card.classList.add('selected');
   loadGame(idx);
 });
